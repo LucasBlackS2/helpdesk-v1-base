@@ -1,22 +1,174 @@
+# HelpDesk TI em microsserviços.
+#   docker compose up --build      -> sobe tudo
+#   docker compose ps              -> mostra os contêineres
+#   docker compose stop inventario -> derruba só o Inventário (teste de falha)
+#
+# Só o gateway publica porta para fora do Docker (127.0.0.1:8000).
+# Serviços, bancos e fila ficam na rede "interna", que não tem saída para a internet.
+
+x-protecoes: &protecoes
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+
+x-ambiente: &ambiente
+  # O segredo dos tokens vem do .env (JWT_SEGREDO) ou, se não houver, do arquivo
+  # gerado pelo contêiner "segredos" na primeira subida. Nunca do código.
+  JWT_SEGREDO_ARQUIVO: /run/segredos/jwt
+  DOCS: ${DOCS:-1}
+  TOKEN_MINUTOS: ${TOKEN_MINUTOS:-60}
+
 services:
-  helpdesk:
-    build: .
-    ports:
-      - "127.0.0.1:8000:8000"   # só acessível pelo próprio computador
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      DADOS_EXEMPLO: ${DADOS_EXEMPLO:-1}
-    volumes:
-      - dados:/dados
-    read_only: true
-    tmpfs:
-      - /tmp
+  # Roda uma vez e termina: gera um segredo aleatório para os tokens, se ainda não existir.
+  segredos:
+    image: python:3.12-slim
+    network_mode: none
     security_opt:
       - no-new-privileges:true
-    cap_drop:
-      - ALL
+    volumes:
+      - segredos:/run/segredos
+    command:
+      - python
+      - -c
+      - |
+        import os, pathlib, secrets
+        arquivo = pathlib.Path("/run/segredos/jwt")
+        if not arquivo.exists():
+            arquivo.write_text(secrets.token_urlsafe(48))
+            print("Segredo dos tokens gerado.")
+        os.chown(arquivo, 10001, 10001)
+        arquivo.chmod(0o400)
 
+  # Fila de eventos (Redis Streams) e contador de tentativas de login
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - fila:/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  usuarios:
+    <<: *protecoes
+    build:
+      context: .
+      dockerfile: servicos/usuarios/Dockerfile
+    environment:
+      <<: *ambiente
+      REDIS_URL: redis://redis:6379/0
+      DADOS_EXEMPLO: ${DADOS_EXEMPLO:-1}
+      SENHA_EXEMPLO: ${SENHA_EXEMPLO:-Helpdesk2026}
+    volumes:
+      - banco-usuarios:/dados
+      - segredos:/run/segredos:ro
+    networks: [interna]
+    depends_on:
+      segredos:
+        condition: service_completed_successfully
+
+  inventario:
+    <<: *protecoes
+    build:
+      context: .
+      dockerfile: servicos/inventario/Dockerfile
+    environment:
+      <<: *ambiente
+      DADOS_EXEMPLO: ${DADOS_EXEMPLO:-1}
+    volumes:
+      - banco-inventario:/dados
+      - segredos:/run/segredos:ro
+    networks: [interna]
+    depends_on:
+      segredos:
+        condition: service_completed_successfully
+
+  chamados:
+    <<: *protecoes
+    build:
+      context: .
+      dockerfile: servicos/chamados/Dockerfile
+    environment:
+      <<: *ambiente
+      USUARIOS_URL: http://usuarios:8000
+      INVENTARIO_URL: http://inventario:8000
+      REDIS_URL: redis://redis:6379/0
+      TIMEOUT_SEGUNDOS: ${TIMEOUT_SEGUNDOS:-2}
+      DADOS_EXEMPLO: ${DADOS_EXEMPLO:-1}
+    volumes:
+      - banco-chamados:/dados
+      - segredos:/run/segredos:ro
+    networks: [interna]
+    # Não depende de Usuários nem de Inventário para subir: se eles estiverem
+    # fora, o Chamados sobe e responde 503 só nas operações que precisam deles.
+    depends_on:
+      segredos:
+        condition: service_completed_successfully
+
+  notificacoes:
+    <<: *protecoes
+    build:
+      context: .
+      dockerfile: servicos/notificacoes/Dockerfile
+    environment:
+      <<: *ambiente
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - banco-notificacoes:/dados
+      - segredos:/run/segredos:ro
+    networks: [interna]
+    depends_on:
+      segredos:
+        condition: service_completed_successfully
+
+  gateway:
+    <<: *protecoes
+    build:
+      context: .
+      dockerfile: servicos/gateway/Dockerfile
+    environment:
+      <<: *ambiente
+    ports:
+      - "127.0.0.1:8000:8000"   # o único ponto exposto, e só para o próprio computador
+    volumes:
+      - segredos:/run/segredos:ro
+    networks: [interna, publica]
+    depends_on:
+      segredos:
+        condition: service_completed_successfully
+      usuarios:
+        condition: service_started
+      inventario:
+        condition: service_started
+      chamados:
+        condition: service_started
+      notificacoes:
+        condition: service_started
+
+networks:
+  interna:
+    internal: true   # sem acesso à internet e sem portas publicadas
+  publica: {}
+
+# Um volume (banco) por serviço: nenhum serviço enxerga o banco do outro
 volumes:
-  dados:
+  banco-usuarios:
+  banco-inventario:
+  banco-chamados:
+  banco-notificacoes:
+  fila:
+  segredos:

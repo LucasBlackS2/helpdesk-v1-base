@@ -1,7 +1,12 @@
 version: 2
 updates:
   - package-ecosystem: pip
-    directory: /
+    directories:
+      - /servicos/usuarios
+      - /servicos/inventario
+      - /servicos/chamados
+      - /servicos/notificacoes
+      - /servicos/gateway
     schedule:
       interval: weekly
   - package-ecosystem: github-actions
@@ -9,6 +14,11 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: docker
-    directory: /
+    directories:
+      - /servicos/usuarios
+      - /servicos/inventario
+      - /servicos/chamados
+      - /servicos/notificacoes
+      - /servicos/gateway
     schedule:
       interval: weekly

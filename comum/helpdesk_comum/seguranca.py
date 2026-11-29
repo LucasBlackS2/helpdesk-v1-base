@@ -35,11 +35,11 @@ class UsuarioLogado:
 
 def usuario_atual(credenciais: HTTPAuthorizationCredentials | None = Depends(esquema)) -> UsuarioLogado:
     if credenciais is None or credenciais.scheme.lower() != "bearer":
-        raise NAO_AUTENTICADO
+        raise NAO_AUTENTICADO from None
     try:
         dados = tokens.ler(credenciais.credentials)
     except tokens.TokenInvalido:
-        raise NAO_AUTENTICADO
+        raise NAO_AUTENTICADO from None
     return UsuarioLogado(id=dados.usuario_id, perfil=dados.perfil, token=credenciais.credentials)
 
 

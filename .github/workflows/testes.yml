@@ -6,8 +6,17 @@ permissions:
   contents: read
 
 jobs:
+  # Cada serviço tem os próprios testes e roda em paralelo, de forma independente
   testes:
+    name: Testes · ${{ matrix.servico }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        servico: [usuarios, inventario, chamados, notificacoes, gateway]
+    defaults:
+      run:
+        working-directory: servicos/${{ matrix.servico }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -20,3 +29,23 @@ jobs:
         run: pytest -q
       - name: Dependências com falhas conhecidas
         run: pip-audit -r requirements.txt
+
+  # Sobe o sistema inteiro com docker compose e testa o fluxo de ponta a ponta pelo gateway
+  ponta-a-ponta:
+    name: Ponta a ponta (docker compose)
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Sobe todos os serviços
+        run: docker compose up --build -d
+      - name: Fluxo completo, segurança, bancos separados e falha do Inventário
+        run: python3 scripts/teste_ponta_a_ponta.py
+      - name: Logs (se algo falhar)
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Desliga tudo
+        if: always()
+        run: docker compose down -v
