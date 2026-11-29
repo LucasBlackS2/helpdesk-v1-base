@@ -97,4 +97,19 @@ $("tela-login").addEventListener("submit", async (e) => {
 
 $("sair").addEventListener("click", sair);
 
+// Indicadores do topo: quais serviços estão no ar, segundo o GET /saude do gateway.
+// Ao parar um contêiner (docker compose stop inventario), o indicador fica vermelho.
+async function verServicos() {
+  try {
+    const r = await fetch(API + "/saude");
+    const saude = await r.json();
+    $("servicos").innerHTML = Object.values(saude.servicos).map((s) =>
+      `<span class="servico ${s.status === "no ar" ? "no-ar" : "fora"}">${esc(s.nome)}</span>`).join("");
+  } catch (e) {
+    $("servicos").innerHTML = `<span class="servico fora">Gateway</span>`;
+  }
+}
+verServicos();
+setInterval(verServicos, 5000);
+
 if (token) { mostrar(true); carregar().catch((e) => { $("erro").textContent = e.message; }); } else { mostrar(false); }

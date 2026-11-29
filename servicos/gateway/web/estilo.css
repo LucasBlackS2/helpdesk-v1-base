@@ -24,4 +24,8 @@ button{background:var(--pri);color:#fff;border:0;border-radius:6px;padding:6px 1
 header .usuario{display:flex;gap:10px;align-items:center}header .usuario button{background:#2b3a5c}
 [hidden]{display:none!important}
 .so-equipe{}
+.servicos{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
+.servico{padding:2px 8px;border-radius:10px;background:#2b3a5c;white-space:nowrap}
+.servico::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#9aa4b2}
+.servico.no-ar::before{background:#2ecc71}.servico.fora::before{background:#e74c3c}.servico.fora{background:#5c2b2b}
 
