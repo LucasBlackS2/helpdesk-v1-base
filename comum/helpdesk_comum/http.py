@@ -29,7 +29,7 @@ CSP_DOCS = (
 # Assim, uma única ação na tela pode ser seguida nos logs de todos os contêineres.
 CABECALHO_RASTREIO = "X-Request-ID"
 _id_valido = re.compile(r"^[A-Za-z0-9-]{1,64}$")
-_rastreio_atual: ContextVar[str] = ContextVar("rastreio_atual", default="-")
+_rastreio_atual: ContextVar[str] = ContextVar("rastreio_atual", default="")
 
 
 def rastreio_atual() -> str:

@@ -18,11 +18,12 @@ def criar_servico(
     nome: str,
     titulo: str,
     lifespan: Callable[[FastAPI], AbstractAsyncContextManager[Any]] | None = None,
-    verificar_saude: Callable[[], None] | None = None,
+    verificar_saude: Callable[[], dict | None] | None = None,
 ) -> FastAPI:
     """Cria o app do serviço já com cabeçalhos de segurança, erros padronizados e GET /saude.
 
     `verificar_saude` deve lançar uma exceção se algo essencial (como o banco) não responder.
+    Se devolver um dicionário, ele entra na resposta como detalhes (por exemplo, eventos na fila).
     """
     app = FastAPI(
         title=titulo, version="3.0.0", lifespan=lifespan,
@@ -34,11 +35,15 @@ def criar_servico(
 
     @app.get("/saude", tags=["Saúde"])
     def saude():
+        detalhes = None
         if verificar_saude is not None:
             try:
-                verificar_saude()
+                detalhes = verificar_saude()
             except Exception:  # noqa: BLE001 - qualquer falha deixa o serviço "fora"
                 return JSONResponse(status_code=503, content={"status": "falha", "servico": nome})
-        return {"status": "ok", "servico": nome}
+        resposta = {"status": "ok", "servico": nome}
+        if detalhes:
+            resposta["detalhes"] = detalhes
+        return resposta
 
     return app
