@@ -2,7 +2,9 @@
 
 Este projeto é didático, mas segue práticas de segurança reais. Esta página
 explica o que já está protegido e o que fica como responsabilidade de quem
-for colocar o sistema em produção.
+for colocar o sistema em produção. A versão em microsserviços mantém tudo o
+que o monólito protegia e acrescenta as proteções da seção
+[Específico de microsserviços](#específico-de-microsserviços).
 
 ## O que está protegido
 
@@ -21,16 +23,31 @@ for colocar o sistema em produção.
 | SQL injection | Acesso ao banco só pelo SQLAlchemy, com parâmetros (sem SQL montado com texto). |
 | Erros que vazam detalhes | Erros de banco respondem com mensagem genérica. |
 | Dependências vulneráveis | Versões fixas, `pip-audit` no GitHub Actions a cada envio e Dependabot semanal. |
-| Contêiner | Roda como usuário sem privilégios, sistema de arquivos somente leitura, sem capacidades extras, porta exposta só em `127.0.0.1`. |
-| Segredos no código | Segredos só por variável de ambiente (`.env`, fora do Git). |
+| Contêiner | Todos rodam como usuário sem privilégios, sistema de arquivos somente leitura, sem capacidades extras. |
+| Segredos no código | Segredos só pelo `.env` (fora do Git) ou gerados na primeira subida pelo contêiner `segredos`. Sem segredo, o serviço se recusa a subir. |
+
+## Específico de microsserviços
+
+| Risco | Proteção |
+|---|---|
+| Serviço interno acessado direto | Só o gateway publica porta (`127.0.0.1:8000`). Serviços, bancos e Redis ficam na rede `interna` (`internal: true`), sem portas e sem saída para a internet. |
+| Confiar só no gateway | **Todo serviço confere o token** antes de responder (biblioteca `comum/`), e o gateway confere de novo na entrada (defesa em profundidade). |
+| Serviço agindo como "superusuário" | Nas chamadas entre serviços, o **token do usuário é repassado**: Usuários e Inventário aplicam as permissões de quem realmente pediu. |
+| Segredo diferente em cada serviço | Todos leem o mesmo `JWT_SEGREDO` (do `.env` ou do arquivo gerado, montado só para leitura, dono `10001`, permissão `0400`). |
+| Banco de outro serviço | Um volume por serviço; nenhum serviço monta o volume de outro. |
+| Cabeçalhos forjados | O gateway só repassa `Authorization`, `Content-Type`, `Accept` e `Accept-Language`, e define ele mesmo `X-Forwarded-For` (o cliente não consegue forjar o próprio IP para fugir do limite de login). Na volta, só passam cabeçalhos conhecidos. |
+| Falha em cascata | Timeout em todas as chamadas, disjuntor e 503 claro: um serviço lento não derruba os outros. |
+| Força bruta distribuída entre réplicas | O limite de tentativas de login fica no Redis (chaves com hash, sem e-mail em texto). |
+| Rastreio injetado nos logs | O `X-Request-ID` recebido só é aceito se tiver letras, números e hífen (até 64); senão é trocado. |
 
 ## Antes de usar em produção
 
 - Defina `JWT_SEGREDO` com pelo menos 32 caracteres aleatórios.
 - Rode com `DADOS_EXEMPLO=0` (os usuários de exemplo têm senha conhecida) e `DOCS=0`.
 - Coloque o sistema atrás de HTTPS (por exemplo, um proxy reverso com certificado).
-- Troque o SQLite por um banco gerenciado (PostgreSQL) com backup.
-- O limite de tentativas de login fica em memória: com várias instâncias, use um armazenamento compartilhado (Redis).
+- Troque o SQLite por um banco gerenciado (PostgreSQL) por serviço, com backup.
+- Proteja o Redis com senha/ACL e TLS, e use TLS (ou mTLS) também entre os serviços.
+- Considere tokens de vida curta com renovação, ou uma lista de tokens revogados, já que os serviços conferem o token sem consultar o banco de usuários.
 
 ## Como relatar um problema
 
