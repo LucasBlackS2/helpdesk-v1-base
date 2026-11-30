@@ -1,4 +1,6 @@
-# HelpDesk TI · versão em microsserviços
+# HelpDesk TI · versão em microsserviços (Versão 1 · Base)
+
+> **Esta é a Versão 1** de 4 (veja [COMPARACAO.md](COMPARACAO.md)): gateway em FastAPI, SQLite por serviço e fila no Redis Streams.
 
 > 🎥 **Vídeo de demonstração:** COLE_AQUI_O_LINK_DO_VIDEO
 >
