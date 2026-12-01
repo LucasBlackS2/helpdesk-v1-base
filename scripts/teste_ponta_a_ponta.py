@@ -15,6 +15,10 @@ import time
 import urllib.error
 import urllib.request
 
+# Windows: o console nem sempre é UTF-8 (símbolos ✔ ✘ ▶)
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 GATEWAY = "http://127.0.0.1:8000"
 SENHA = "Helpdesk2026"
 SERVICOS = ("usuarios", "inventario", "chamados", "notificacoes")

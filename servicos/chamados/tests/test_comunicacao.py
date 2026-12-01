@@ -12,7 +12,7 @@ def test_token_do_usuario_e_repassado(cliente, contas, ativo, outros):
 
 def test_id_de_rastreio_e_repassado(cliente, contas, ativo, outros):
     cliente.post("/chamados", headers={**contas["ana"]["headers"], "X-Request-ID": "rastreio-42"},
-                 json={"titulo": "PC", "descricao": "Nada", "prioridade": "alta", "ativo_id": 1})
+                 json={"titulo": "PC parado", "descricao": "Nada acontece", "prioridade": "alta", "ativo_id": 1})
     assert outros.chamadas[0].headers["x-request-id"] == "rastreio-42"
 
 
