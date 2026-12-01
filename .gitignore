@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 *.db
 .env
+
+# modo sem Docker
+.venv-local/
+dados-local/
+resultado-testes.txt
+resultado-ponta-a-ponta.txt

@@ -114,6 +114,16 @@ python3 scripts/teste_ponta_a_ponta.py   # testa tudo pelo gateway, inclusive a 
 
 Cada serviço também pode subir **sozinho**, por exemplo `docker compose up --build inventario`.
 
+### Sem Docker (Windows, Linux ou Mac, só com Python 3.11+)
+
+Dê dois cliques em **`INICIAR-SEM-DOCKER.cmd`** (ou rode `python scripts/rodar_local.py`). Na primeira vez ele cria um
+ambiente virtual e instala as dependências; depois sobe os 5 serviços em portas separadas (gateway 8000, usuários 8001,
+inventário 8002, chamados 8003, notificações 8004), cada um com o seu banco SQLite em `dados-local/`, e abre a tela.
+Sem Redis, um repasse local (`scripts/repasse_local.py`) leva os eventos da caixa de saída até as Notificações.
+
+- **`TESTAR.cmd`**: roda os testes de todos os serviços e salva em `resultado-testes.txt`.
+- **`TESTE-PONTA-A-PONTA.cmd`**: com o sistema no ar, testa o fluxo completo pelo gateway.
+
 ### Contas de acesso
 
 Todas usam a senha **`Helpdesk2026`** (definida em `SENHA_EXEMPLO`).
