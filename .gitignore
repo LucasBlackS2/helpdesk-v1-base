@@ -10,3 +10,5 @@ __pycache__/
 dados-local/
 resultado-testes.txt
 resultado-ponta-a-ponta.txt
+dados-video/
+video/

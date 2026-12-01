@@ -23,7 +23,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 VENV = RAIZ / ".venv-local"
-DADOS = RAIZ / "dados-local"
+DADOS = Path(os.getenv("HELPDESK_DADOS", str(RAIZ / "dados-local")))
 PY = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 PORTAS = {"gateway": 8000, "usuarios": 8001, "inventario": 8002, "chamados": 8003, "notificacoes": 8004}
 
@@ -97,7 +97,8 @@ def subir() -> None:
     time.sleep(2)
     print("\n>> Tudo no ar: http://localhost:8000   (feche esta janela ou aperte Ctrl+C para parar)")
     print(">> Contas: carla@empresa.com / ana@empresa.com / admin@empresa.com  ·  senha Helpdesk2026\n")
-    webbrowser.open("http://localhost:8000")
+    if os.getenv("HELPDESK_SEM_NAVEGADOR") != "1":
+        webbrowser.open("http://localhost:8000")
     try:
         while all(p.poll() is None for p in processos):
             time.sleep(1)
