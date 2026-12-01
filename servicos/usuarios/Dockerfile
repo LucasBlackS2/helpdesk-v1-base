@@ -1,6 +1,6 @@
 # Build a partir da raiz do repositório (para copiar a biblioteca comum):
 #   docker build -f servicos/usuarios/Dockerfile .
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 # Não roda como root dentro do contêiner
 RUN useradd --create-home --uid 10001 helpdesk && mkdir /dados && chown helpdesk /dados
