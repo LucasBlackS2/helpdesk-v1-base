@@ -2,7 +2,9 @@
 
 > **Esta é a Versão 1** de 4 (veja [COMPARACAO.md](COMPARACAO.md)): gateway em FastAPI, SQLite por serviço e fila no Redis Streams.
 
-> 🎥 **Vídeo de demonstração:** COLE_AQUI_O_LINK_DO_VIDEO
+> 🎥 **Vídeos:**
+> - [Como o código funciona (3 min)](docs/videos/como-o-codigo-funciona.mp4): o caminho de uma requisição pelo código, do gateway às notificações
+> - [Demonstração com o sistema rodando (2 min)](docs/videos/demonstracao-sistema-rodando.mp4): subir os serviços, fluxo completo de um chamado, segurança, bancos separados e testes
 >
 > Aluno: José Lucas Luiz da Silva · Arquitetura de Software · Prof. Filipe Cavalcante
 
